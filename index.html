@@ -2,47 +2,81 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Двор — 3D Прототип</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0" />
+  <title>Двор — 3D Игра</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { overflow: hidden; background: #1a1e24; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+    body { overflow: hidden; background: #1a1e24; font-family: system-ui, -apple-system, sans-serif; color: #fff; touch-action: none; }
     canvas { display: block; width: 100vw; height: 100vh; }
 
     /* Верхняя панель */
     .top-bar {
       position: fixed; top: 12px; left: 12px; right: 12px;
-      display: flex; justify-content: space-between; align-items: center;
-      pointer-events: none; z-index: 10;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10; gap: 8px;
+    }
+    .stats {
+      display: flex; flex-direction: column; gap: 6px; pointer-events: auto;
     }
     .badge {
-      background: rgba(15, 20, 28, 0.72); backdrop-filter: blur(8px);
-      border: 1px solid rgba(255,255,255,0.12);
-      padding: 8px 14px; border-radius: 12px; font-size: 14px;
-      pointer-events: auto;
+      background: rgba(15, 20, 28, 0.78); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 7px 12px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; gap: 8px;
     }
-    .btn {
-      background: rgba(15, 20, 28, 0.8); color: #fff;
-      border: 1px solid rgba(255,255,255,0.18);
-      padding: 8px 14px; border-radius: 12px; font-size: 14px;
-      cursor: pointer; pointer-events: auto; transition: 0.15s;
-    }
-    .btn:active { transform: scale(0.96); }
-    .btn.active { background: #3b82f6; border-color: #60a5fa; }
+    .money { color: #4ade80; font-size: 14px; }
+    .speed { color: #60a5fa; font-variant-numeric: tabular-nums; }
 
-    /* Нижняя панель выбора авто */
-    .car-bar {
-      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 8px; z-index: 10;
-      background: rgba(15, 20, 28, 0.72); backdrop-filter: blur(8px);
-      padding: 8px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12);
+    .top-actions { display: flex; gap: 6px; pointer-events: auto; }
+    .btn {
+      background: rgba(15, 20, 28, 0.82); color: #fff;
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 8px 12px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      cursor: pointer; pointer-events: auto; transition: 0.12s;
+      backdrop-filter: blur(8px);
     }
+    .btn:active { transform: scale(0.94); }
+    .btn.active { background: #3b82f6; border-color: #60a5fa; }
+    .btn.garage-btn { background: rgba(234, 179, 8, 0.25); border-color: rgba(250, 204, 21, 0.6); color: #fde047; }
+
+    /* Выбор авто */
+    .car-bar {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; z-index: 10;
+      background: rgba(15, 20, 28, 0.72); backdrop-filter: blur(8px);
+      padding: 6px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12);
+    }
+    .car-bar .btn { padding: 6px 10px; font-size: 12px; }
+
+    /* Мобильное управление */
+    .controls-ui {
+      position: fixed; bottom: 18px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      pointer-events: none; z-index: 15;
+    }
+    .steer-group, .pedal-group {
+      display: flex; gap: 10px; pointer-events: auto;
+    }
+    .drive-btn {
+      width: 68px; height: 68px; border-radius: 18px;
+      background: rgba(15, 20, 28, 0.75); backdrop-filter: blur(8px);
+      border: 2px solid rgba(255,255,255,0.22);
+      color: #fff; font-size: 24px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: none;
+    }
+    .drive-btn span { font-size: 10px; font-weight: 600; opacity: 0.85; margin-top: 2px; }
+    .drive-btn.pressed { background: rgba(59, 130, 246, 0.85); border-color: #93c5fd; transform: scale(0.95); }
+    .drive-btn.gas { height: 84px; width: 74px; border-color: rgba(74, 222, 128, 0.55); }
+    .drive-btn.gas.pressed { background: rgba(34, 197, 94, 0.85); border-color: #86efac; }
+    .drive-btn.brake { height: 68px; width: 66px; border-color: rgba(248, 113, 113, 0.55); }
+    .drive-btn.brake.pressed { background: rgba(239, 68, 68, 0.85); border-color: #fca5a5; }
 
     /* Экран загрузки */
     #loader {
       position: fixed; inset: 0; background: #14171c;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      z-index: 30; transition: opacity 0.35s ease;
+      z-index: 50; transition: opacity 0.35s ease;
     }
     #loader.hidden { opacity: 0; pointer-events: none; }
     .progress-wrap {
@@ -51,22 +85,43 @@
     }
     #progress-bar { width: 0%; height: 100%; background: #3b82f6; transition: width 0.2s; }
 
-    /* Окно «Авторы» */
-    #credits-modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    /* Модальные окна */
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68);
       display: none; align-items: center; justify-content: center;
       padding: 16px; z-index: 40;
     }
-    #credits-modal.open { display: flex; }
+    .modal.open { display: flex; }
     .modal-card {
-      background: #1b212c; border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 16px; max-width: 460px; width: 100%; padding: 20px;
-      line-height: 1.5; font-size: 13px;
+      background: #1b212c; border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 16px; max-width: 440px; width: 100%; padding: 18px;
+      line-height: 1.45; font-size: 13px; max-height: 85vh; overflow-y: auto;
     }
-    .modal-card h2 { font-size: 18px; margin-bottom: 12px; }
-    .modal-card ul { padding-left: 18px; margin-bottom: 16px; }
+    .modal-card h2 { font-size: 17px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-card ul { padding-left: 18px; margin-bottom: 14px; }
     .modal-card li { margin-bottom: 8px; color: #d1d5db; }
     .modal-card a { color: #60a5fa; text-decoration: none; }
+
+    /* Карточки в гараже / перекупе */
+    .shop-item {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .shop-info b { display: block; font-size: 14px; margin-bottom: 2px; }
+    .shop-info span { color: #9ca3af; font-size: 12px; }
+    .color-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.3); cursor: pointer;
+    }
+    .toast {
+      position: fixed; top: 118px; left: 50%; transform: translateX(-50%);
+      background: rgba(34, 197, 94, 0.92); color: #052e16;
+      padding: 8px 16px; border-radius: 99px; font-weight: 700; font-size: 13px;
+      z-index: 35; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    }
+    .toast.show { opacity: 1; }
   </style>
 
   <script type="importmap">
@@ -81,22 +136,67 @@
 <body>
 
   <div id="loader">
-    <div id="loader-text">Загрузка 3D-сцены...</div>
+    <div id="loader-text">Загрузка 3D-двора...</div>
     <div class="progress-wrap"><div id="progress-bar"></div></div>
   </div>
 
   <div class="top-bar">
-    <div class="badge" id="status">Истра • 3D-двор</div>
-    <button class="btn" id="open-credits">Авторы</button>
+    <div class="stats">
+      <div class="badge">
+        <span class="money" id="money-display">500 000 ₽</span>
+        <span>•</span>
+        <span class="speed" id="speed-display">0 км/ч</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn garage-btn" id="open-garage">Гараж</button>
+      <button class="btn" id="open-credits">Авторы</button>
+    </div>
   </div>
 
-  <div class="car-bar">
+  <div class="car-bar" id="car-bar">
     <button class="btn active" data-car="0">Passat B8</button>
-    <button class="btn" data-car="1">Lada Vesta</button>
-    <button class="btn" data-car="2">BMW E30 M3</button>
+    <button class="btn" data-car="1">Vesta 🔒</button>
+    <button class="btn" data-car="2">BMW E30 🔒</button>
   </div>
 
-  <div id="credits-modal">
+  <div class="toast" id="toast">+5 000 ₽</div>
+
+  <!-- Кнопки управления для телефона -->
+  <div class="controls-ui">
+    <div class="steer-group">
+      <div class="drive-btn" id="btn-left">◀<span>ВЛЕВО</span></div>
+      <div class="drive-btn" id="btn-right">▶<span>ВПРАВО</span></div>
+    </div>
+    <div class="pedal-group">
+      <div class="drive-btn brake" id="btn-brake">▼<span>ТОРМОЗ</span></div>
+      <div class="drive-btn gas" id="btn-gas">▲<span>ГАЗ</span></div>
+    </div>
+  </div>
+
+  <!-- Модалка «Гараж и Перекуп» -->
+  <div class="modal" id="garage-modal">
+    <div class="modal-card">
+      <h2>
+        <span>Гараж и Перекуп</span>
+        <span class="money" id="garage-money">500 000 ₽</span>
+      </h2>
+      <p style="color:#9ca3af; font-size:12px; margin-bottom:12px;">
+        Собирай зелёные чекпоинты во дворе, чтобы зарабатывать деньги. Покупай новые тачки и перекрашивай их.
+      </p>
+      <div id="shop-list"></div>
+
+      <div style="margin-top:14px; border-top:1px solid rgba(255,255,255,0.1); padding-top:12px;">
+        <b style="font-size:13px;">Перекрасить текущую машину (15 000 ₽):</b>
+        <div class="color-row" id="color-swatches"></div>
+      </div>
+
+      <button class="btn" id="close-garage" style="width:100%; margin-top:16px;">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- Модалка «Авторы» -->
+  <div class="modal" id="credits-modal">
     <div class="modal-card">
       <h2>Авторы и лицензии</h2>
       <ul>
@@ -128,17 +228,62 @@
 
   <script type="module">
     import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
-    // Сцена и рендер
+    // --- Игровое состояние (с сохранением в браузере) ---
+    const SAVE_KEY = 'yard3d_save_v1';
+    const carsConfig = [
+      { id: 0, name: 'Passat B8',  file: 'tachka.glb.txt', price: 0,       size: 4.5, maxSpeed: 18, accel: 14, turn: 2.1, owned: true,  pos: [-5.5, 0, 6] },
+      { id: 1, name: 'Lada Vesta', file: 'lada.glb.txt',   price: 350000,  size: 4.4, maxSpeed: 16, accel: 13, turn: 2.2, owned: false, pos: [0, 0, 6] },
+      { id: 2, name: 'BMW E30 M3', file: 'bmw.glb.txt',    price: 850000,  size: 4.4, maxSpeed: 23, accel: 19, turn: 2.5, owned: false, pos: [5.5, 0, 6] },
+    ];
+    let state = {
+      money: 500000,
+      owned: [true, false, false],
+      activeCar: 0,
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (saved && typeof saved.money === 'number') {
+        state = saved;
+      }
+    } catch {}
+    function saveGame() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    const fmtMoney = (n) => n.toLocaleString('ru-RU') + ' ₽';
+    const moneyDisplay = document.getElementById('money-display');
+    const garageMoney = document.getElementById('garage-money');
+    const speedDisplay = document.getElementById('speed-display');
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    function updateUI() {
+      moneyDisplay.textContent = fmtMoney(state.money);
+      garageMoney.textContent = fmtMoney(state.money);
+      const btns = document.querySelectorAll('#car-bar [data-car]');
+      btns.forEach((b, i) => {
+        b.classList.toggle('active', i === state.activeCar);
+        b.textContent = state.owned[i] ? carsConfig[i].name : `${carsConfig[i].name} 🔒`;
+      });
+    }
+
+    // --- Сцена и рендер ---
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9cb2c9);
-    scene.fog = new THREE.Fog(0x9cb2c9, 35, 110);
+    scene.fog = new THREE.Fog(0x9cb2c9, 40, 130);
 
-    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
-    camera.position.set(8, 3.8, 9);
+    const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 220);
+    camera.position.set(0, 6, 15);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(innerWidth, innerHeight);
@@ -149,40 +294,51 @@
     renderer.toneMappingExposure = 1.1;
     document.body.appendChild(renderer.domElement);
 
-    // Управление камерой
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    controls.minDistance = 2.5;
-    controls.maxDistance = 35;
-    controls.target.set(0, 1, 0);
-
-    // Свет (резервный + солнце с тенями)
-    scene.add(new THREE.HemisphereLight(0xdce8f7, 0x3b4048, 0.9));
-
+    // Свет
+    scene.add(new THREE.HemisphereLight(0xdce8f7, 0x3b4048, 0.95));
     const sun = new THREE.DirectionalLight(0xfff6e5, 2.0);
-    sun.position.set(16, 24, 14);
+    sun.position.set(22, 30, 18);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.near = 1;
-    sun.shadow.camera.far = 80;
-    const d = 28;
+    sun.shadow.camera.far = 100;
+    const d = 38;
     sun.shadow.camera.left = -d;
     sun.shadow.camera.right = d;
     sun.shadow.camera.top = d;
     sun.shadow.camera.bottom = -d;
     scene.add(sun);
 
-    // Земля (асфальт)
+    // Асфальт
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(140, 140),
-      new THREE.MeshStandardMaterial({ color: 0x383c42, roughness: 0.92, metalness: 0.05 })
+      new THREE.PlaneGeometry(160, 160),
+      new THREE.MeshStandardMaterial({ color: 0x353940, roughness: 0.93, metalness: 0.05 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Менеджер загрузки
+    // Парковочная разметка и дорога во дворе
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xd1d5db });
+    for (let x = -8.25; x <= 8.25; x += 5.5) {
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 5.2), lineMat);
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.position.set(x, 0.02, 6);
+      scene.add(stripe);
+    }
+    const roadLineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    for (let x = -36; x <= 36; x += 6) {
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.22), roadLineMat);
+      dash.rotation.x = -Math.PI / 2;
+      dash.position.set(x, 0.02, 16);
+      scene.add(dash);
+    }
+
+    // Бордюр / периметр двора (границы езды)
+    const WORLD_LIMIT = 40;
+    const colliders = []; // { x, z, hw, hd }
+
+    // --- Загрузка ассетов ---
     const manager = new THREE.LoadingManager();
     const progressBar = document.getElementById('progress-bar');
     const loaderEl = document.getElementById('loader');
@@ -194,10 +350,9 @@
       loaderText.textContent = `Загрузка: ${loaded} / ${total}`;
     };
     manager.onLoad = () => {
-      setTimeout(() => loaderEl.classList.add('hidden'), 250);
+      setTimeout(() => loaderEl.classList.add('hidden'), 200);
     };
 
-    // Загрузка HDRI-неба
     const rgbeLoader = new RGBELoader(manager);
     rgbeLoader.load(
       'sky.hdr.txt',
@@ -207,11 +362,12 @@
         scene.environment = texture;
       },
       undefined,
-      () => console.warn('sky.hdr.txt не найден — используется стандартный свет')
+      () => console.warn('sky.hdr.txt не найден')
     );
 
-    // Функция нормализации и посадки модели на землю
     const gltfLoader = new GLTFLoader(manager);
+    const carMeshes = [null, null, null];
+
     function loadModel(path, { targetSize = 4.5, pos = [0, 0, 0], rotY = 0, name = '' } = {}) {
       return new Promise((resolve) => {
         gltfLoader.load(
@@ -219,8 +375,6 @@
           (gltf) => {
             const root = gltf.scene;
             root.name = name || path;
-
-            // Включаем тени
             root.traverse((obj) => {
               if (obj.isMesh) {
                 obj.castShadow = true;
@@ -228,27 +382,25 @@
               }
             });
 
-            // Подгоняем размер по наибольшей горизонтальной стороне
+            // Нормализация размера
             const box = new THREE.Box3().setFromObject(root);
             const size = new THREE.Vector3();
             box.getSize(size);
             const maxDim = Math.max(size.x, size.y, size.z) || 1;
-            const scale = targetSize / maxDim;
-            root.scale.setScalar(scale);
+            root.scale.setScalar(targetSize / maxDim);
 
-            // Пересчитываем bounding box и ставим ровно на Y = 0
+            // Оборачиваем в pivot для удобного вращения вокруг центра
+            const pivot = new THREE.Group();
             const scaledBox = new THREE.Box3().setFromObject(root);
             const center = new THREE.Vector3();
             scaledBox.getCenter(center);
-            root.position.set(
-              pos[0] - center.x,
-              pos[1] - scaledBox.min.y,
-              pos[2] - center.z
-            );
-            root.rotation.y = rotY;
+            root.position.set(-center.x, -scaledBox.min.y, -center.z);
+            pivot.add(root);
 
-            scene.add(root);
-            resolve(root);
+            pivot.position.set(pos[0], pos[1], pos[2]);
+            pivot.rotation.y = rotY;
+            scene.add(pivot);
+            resolve({ pivot, root, size: scaledBox.getSize(new THREE.Vector3()) });
           },
           undefined,
           (err) => {
@@ -260,39 +412,204 @@
     }
 
     // Расстановка двора
-    loadModel('panelka.glb.txt', { targetSize: 24, pos: [0, 0, -14], rotY: 0, name: 'panelka' });
-    loadModel('garage.glb.txt',  { targetSize: 7,  pos: [-11, 0, -2], rotY: Math.PI / 2, name: 'garage' });
+    loadModel('panelka.glb.txt', { targetSize: 28, pos: [0, 0, -19], rotY: 0, name: 'panelka' }).then((res) => {
+      if (res) {
+        colliders.push({ x: 0, z: -19, hw: res.size.x / 2 + 1.2, hd: res.size.z / 2 + 1.2 });
+      }
+    });
+    loadModel('garage.glb.txt', { targetSize: 13, pos: [-20, 0, 2], rotY: Math.PI / 2, name: 'garage' }).then((res) => {
+      if (res) {
+        colliders.push({ x: -20, z: 2, hw: res.size.z / 2 + 1.2, hd: res.size.x / 2 + 1.2 });
+      }
+    });
 
-    const carPositions = [
-      new THREE.Vector3(-4.5, 0, 2.5),
-      new THREE.Vector3(0, 0, 2.5),
-      new THREE.Vector3(4.5, 0, 2.5),
-    ];
-
-    loadModel('tachka.glb.txt', { targetSize: 4.6, pos: carPositions[0].toArray(), rotY: 0.35, name: 'passat' });
-    loadModel('lada.glb.txt',   { targetSize: 4.4, pos: carPositions[1].toArray(), rotY: 0,    name: 'lada' });
-    loadModel('bmw.glb.txt',    { targetSize: 4.4, pos: carPositions[2].toArray(), rotY: -0.35, name: 'bmw' });
-
-    // Переключение фокуса камеры между машинами
-    const targetGoal = new THREE.Vector3(carPositions[0].x, 1, carPositions[0].z);
-    const buttons = document.querySelectorAll('[data-car]');
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        buttons.forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const idx = Number(btn.dataset.car);
-        const p = carPositions[idx];
-        targetGoal.set(p.x, 1, p.z);
+    // Загрузка 3 машин
+    carsConfig.forEach((cfg, idx) => {
+      loadModel(cfg.file, { targetSize: cfg.size, pos: cfg.pos, rotY: 0, name: cfg.name }).then((res) => {
+        if (res) carMeshes[idx] = res.pivot;
       });
     });
 
-    // Модалка «Авторы»
-    const modal = document.getElementById('credits-modal');
-    document.getElementById('open-credits').onclick = () => modal.classList.add('open');
-    document.getElementById('close-credits').onclick = () => modal.classList.remove('open');
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.classList.remove('open');
+    // --- Чекпоинт для заработка денег ---
+    const cpGeo = new THREE.CylinderGeometry(1.6, 1.6, 0.25, 24);
+    const cpMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.72 });
+    const checkpoint = new THREE.Mesh(cpGeo, cpMat);
+    const cpRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.6, 2.0, 24),
+      new THREE.MeshBasicMaterial({ color: 0x86efac, side: THREE.DoubleSide })
+    );
+    cpRing.rotation.x = -Math.PI / 2;
+    cpRing.position.y = 0.05;
+    checkpoint.add(cpRing);
+    scene.add(checkpoint);
+
+    function moveCheckpoint() {
+      let x, z;
+      for (let i = 0; i < 20; i++) {
+        x = (Math.random() - 0.5) * 56;
+        z = -6 + Math.random() * 34;
+        let hit = false;
+        for (const c of colliders) {
+          if (Math.abs(x - c.x) < c.hw + 3 && Math.abs(z - c.z) < c.hd + 3) { hit = true; break; }
+        }
+        if (!hit) break;
+      }
+      checkpoint.position.set(x, 0.12, z);
+    }
+    moveCheckpoint();
+
+    // --- Управление (сенсор + клавиатура) ---
+    const input = { gas: false, brake: false, left: false, right: false };
+
+    function bindHold(id, key) {
+      const el = document.getElementById(id);
+      const start = (e) => { e.preventDefault(); input[key] = true; el.classList.add('pressed'); };
+      const end   = (e) => { e.preventDefault(); input[key] = false; el.classList.remove('pressed'); };
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+      el.addEventListener('pointerleave', end);
+    }
+    bindHold('btn-gas', 'gas');
+    bindHold('btn-brake', 'brake');
+    bindHold('btn-left', 'left');
+    bindHold('btn-right', 'right');
+
+    addEventListener('keydown', (e) => {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp')    input.gas = true;
+      if (e.code === 'KeyS' || e.code === 'ArrowDown')  input.brake = true;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft')  input.left = true;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = true;
     });
+    addEventListener('keyup', (e) => {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp')    input.gas = false;
+      if (e.code === 'KeyS' || e.code === 'ArrowDown')  input.brake = false;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft')  input.left = false;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
+    });
+
+    // Физика езды
+    let speed = 0;
+
+    // --- Переключение тачек ---
+    document.querySelectorAll('#car-bar [data-car]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.car);
+        if (!state.owned[idx]) {
+          openGarage();
+          return;
+        }
+        state.activeCar = idx;
+        speed = 0;
+        saveGame();
+        updateUI();
+      });
+    });
+
+    // --- Гараж / Перекуп / Перекраска ---
+    const garageModal = document.getElementById('garage-modal');
+    const shopList = document.getElementById('shop-list');
+    const colorSwatches = document.getElementById('color-swatches');
+
+    const paintColors = [
+      { name: 'Чёрный', hex: 0x18181b },
+      { name: 'Белый',  hex: 0xf4f4f5 },
+      { name: 'Красный', hex: 0xdc2626 },
+      { name: 'Синий',  hex: 0x2563eb },
+      { name: 'Зелёный', hex: 0x16a34a },
+      { name: 'Жёлтый', hex: 0xeab308 },
+      { name: 'Фиолетовый', hex: 0x9333ea },
+    ];
+    paintColors.forEach((c) => {
+      const sw = document.createElement('div');
+      sw.className = 'swatch';
+      sw.style.background = '#' + c.hex.toString(16).padStart(6, '0');
+      sw.title = c.name;
+      sw.onclick = () => {
+        if (state.money < 15000) {
+          showToast('Не хватает денег!');
+          return;
+        }
+        const car = carMeshes[state.activeCar];
+        if (!car) return;
+        state.money -= 15000;
+        saveGame();
+        updateUI();
+        car.traverse((obj) => {
+          if (obj.isMesh && obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => {
+              const nm = (m.name || '').toLowerCase();
+              if (!nm.includes('glass') && !nm.includes('window') && !nm.includes('tire') && !nm.includes('wheel') && !nm.includes('light')) {
+                if (m.color) m.color.setHex(c.hex);
+              }
+            });
+          }
+        });
+        showToast(`Покрашено: ${c.name} (-15 000 ₽)`);
+      };
+      colorSwatches.appendChild(sw);
+    });
+
+    function renderShop() {
+      shopList.innerHTML = '';
+      carsConfig.forEach((cfg, idx) => {
+        const owned = state.owned[idx];
+        const row = document.createElement('div');
+        row.className = 'shop-item';
+        row.innerHTML = `
+          <div class="shop-info">
+            <b>${cfg.name}</b>
+            <span>Макс. скорость: ~${Math.round(cfg.maxSpeed * 6.5)} км/ч</span>
+          </div>
+        `;
+        const b = document.createElement('button');
+        b.className = 'btn' + (state.activeCar === idx ? ' active' : '');
+        if (owned) {
+          b.textContent = state.activeCar === idx ? 'Выбрана' : 'Сесть';
+          b.onclick = () => {
+            state.activeCar = idx;
+            speed = 0;
+            saveGame();
+            updateUI();
+            renderShop();
+            garageModal.classList.remove('open');
+          };
+        } else {
+          b.textContent = `Купить ${fmtMoney(cfg.price)}`;
+          b.onclick = () => {
+            if (state.money < cfg.price) {
+              showToast('Не хватает денег! Собирай метки');
+              return;
+            }
+            state.money -= cfg.price;
+            state.owned[idx] = true;
+            state.activeCar = idx;
+            speed = 0;
+            saveGame();
+            updateUI();
+            renderShop();
+            showToast(`Куплен ${cfg.name}!`);
+          };
+        }
+        row.appendChild(b);
+        shopList.appendChild(row);
+      });
+    }
+
+    function openGarage() {
+      renderShop();
+      garageModal.classList.add('open');
+    }
+    document.getElementById('open-garage').onclick = openGarage;
+    document.getElementById('close-garage').onclick = () => garageModal.classList.remove('open');
+    garageModal.addEventListener('click', (e) => { if (e.target === garageModal) garageModal.classList.remove('open'); });
+
+    // Модалка «Авторы»
+    const creditsModal = document.getElementById('credits-modal');
+    document.getElementById('open-credits').onclick = () => creditsModal.classList.add('open');
+    document.getElementById('close-credits').onclick = () => creditsModal.classList.remove('open');
+    creditsModal.addEventListener('click', (e) => { if (e.target === creditsModal) creditsModal.classList.remove('open'); });
 
     // Ресайз
     addEventListener('resize', () => {
@@ -301,11 +618,92 @@
       renderer.setSize(innerWidth, innerHeight);
     });
 
-    // Цикл рендера
+    updateUI();
+
+    // --- Игровой цикл ---
+    const clock = new THREE.Clock();
+    const camOffset = new THREE.Vector3();
+    const camTarget = new THREE.Vector3();
+
     function animate() {
       requestAnimationFrame(animate);
-      controls.target.lerp(targetGoal, 0.08);
-      controls.update();
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      const car = carMeshes[state.activeCar];
+      const cfg = carsConfig[state.activeCar];
+
+      if (car) {
+        // Газ / Тормоз / Задний ход
+        if (input.gas) {
+          speed += cfg.accel * dt;
+        } else if (input.brake) {
+          speed -= cfg.accel * 1.15 * dt;
+        } else {
+          speed *= Math.pow(0.18, dt);
+          if (Math.abs(speed) < 0.08) speed = 0;
+        }
+        speed = Math.max(-cfg.maxSpeed * 0.45, Math.min(cfg.maxSpeed, speed));
+
+        // Поворот (только когда машина движется)
+        const dir = speed >= 0 ? 1 : -1;
+        const steerStrength = Math.min(Math.abs(speed) / 4, 1);
+        if (input.left)  car.rotation.y += cfg.turn * steerStrength * dir * dt;
+        if (input.right) car.rotation.y -= cfg.turn * steerStrength * dir * dt;
+
+        // Движение вперёд по направлению машины
+        const prevX = car.position.x;
+        const prevZ = car.position.z;
+        car.position.x += Math.sin(car.rotation.y) * speed * dt;
+        car.position.z += Math.cos(car.rotation.y) * speed * dt;
+
+        // Границы двора
+        if (Math.abs(car.position.x) > WORLD_LIMIT) {
+          car.position.x = THREE.MathUtils.clamp(car.position.x, -WORLD_LIMIT, WORLD_LIMIT);
+          speed *= -0.25;
+        }
+        if (Math.abs(car.position.z) > WORLD_LIMIT) {
+          car.position.z = THREE.MathUtils.clamp(car.position.z, -WORLD_LIMIT, WORLD_LIMIT);
+          speed *= -0.25;
+        }
+
+        // Коллизии со зданиями
+        for (const c of colliders) {
+          if (Math.abs(car.position.x - c.x) < c.hw && Math.abs(car.position.z - c.z) < c.hd) {
+            car.position.x = prevX;
+            car.position.z = prevZ;
+            speed *= -0.3;
+          }
+        }
+
+        // Сбор чекпоинта
+        const distCP = Math.hypot(car.position.x - checkpoint.position.x, car.position.z - checkpoint.position.z);
+        if (distCP < 3.0) {
+          const reward = 25000;
+          state.money += reward;
+          saveGame();
+          updateUI();
+          showToast(`+${fmtMoney(reward)}!`);
+          moveCheckpoint();
+        }
+
+        // Анимация чекпоинта
+        checkpoint.scale.setScalar(1 + Math.sin(performance.now() * 0.005) * 0.08);
+
+        // Спидометр
+        speedDisplay.textContent = `${Math.round(Math.abs(speed) * 6.5)} км/ч`;
+
+        // Камера следует сзади и чуть сверху
+        const backDist = 10.5;
+        camOffset.set(
+          car.position.x - Math.sin(car.rotation.y) * backDist,
+          5.2,
+          car.position.z - Math.cos(car.rotation.y) * backDist
+        );
+        camera.position.lerp(camOffset, 0.08);
+        camTarget.set(car.position.x, 1.2, car.position.z);
+        camera.lookAt(camTarget);
+      }
+
       renderer.render(scene, camera);
     }
     animate();
