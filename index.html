@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Двор — 3D Прототип</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { overflow: hidden; background: #1a1e24; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+
+    /* Верхняя панель */
+    .top-bar {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; z-index: 10;
+    }
+    .badge {
+      background: rgba(15, 20, 28, 0.72); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 8px 14px; border-radius: 12px; font-size: 14px;
+      pointer-events: auto;
+    }
+    .btn {
+      background: rgba(15, 20, 28, 0.8); color: #fff;
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 8px 14px; border-radius: 12px; font-size: 14px;
+      cursor: pointer; pointer-events: auto; transition: 0.15s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn.active { background: #3b82f6; border-color: #60a5fa; }
+
+    /* Нижняя панель выбора авто */
+    .car-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 8px; z-index: 10;
+      background: rgba(15, 20, 28, 0.72); backdrop-filter: blur(8px);
+      padding: 8px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    /* Экран загрузки */
+    #loader {
+      position: fixed; inset: 0; background: #14171c;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 30; transition: opacity 0.35s ease;
+    }
+    #loader.hidden { opacity: 0; pointer-events: none; }
+    .progress-wrap {
+      width: 220px; height: 6px; background: rgba(255,255,255,0.12);
+      border-radius: 99px; overflow: hidden; margin-top: 12px;
+    }
+    #progress-bar { width: 0%; height: 100%; background: #3b82f6; transition: width 0.2s; }
+
+    /* Окно «Авторы» */
+    #credits-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 40;
+    }
+    #credits-modal.open { display: flex; }
+    .modal-card {
+      background: #1b212c; border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 16px; max-width: 460px; width: 100%; padding: 20px;
+      line-height: 1.5; font-size: 13px;
+    }
+    .modal-card h2 { font-size: 18px; margin-bottom: 12px; }
+    .modal-card ul { padding-left: 18px; margin-bottom: 16px; }
+    .modal-card li { margin-bottom: 8px; color: #d1d5db; }
+    .modal-card a { color: #60a5fa; text-decoration: none; }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="loader">
+    <div id="loader-text">Загрузка 3D-сцены...</div>
+    <div class="progress-wrap"><div id="progress-bar"></div></div>
+  </div>
+
+  <div class="top-bar">
+    <div class="badge" id="status">Истра • 3D-двор</div>
+    <button class="btn" id="open-credits">Авторы</button>
+  </div>
+
+  <div class="car-bar">
+    <button class="btn active" data-car="0">Passat B8</button>
+    <button class="btn" data-car="1">Lada Vesta</button>
+    <button class="btn" data-car="2">BMW E30 M3</button>
+  </div>
+
+  <div id="credits-modal">
+    <div class="modal-card">
+      <h2>Авторы и лицензии</h2>
+      <ul>
+        <li>
+          "LOW POLY - SOVIET APARTMENT BUILDING 8K"
+          (<a href="https://skfb.ly/ouADz" target="_blank">skfb.ly/ouADz</a>) by Colin.Greenall —
+          <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>
+        </li>
+        <li>
+          "low-poly Volkswagen Passat B8"
+          (<a href="https://skfb.ly/oNRQz" target="_blank">skfb.ly/oNRQz</a>) by D_U —
+          <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>
+        </li>
+        <li>
+          "Low Poly Lada Vesta"
+          (<a href="https://skfb.ly/p7ZQ9" target="_blank">skfb.ly/p7ZQ9</a>) by kulonee —
+          <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>
+        </li>
+        <li>
+          "LowPoly BMW E30 M3"
+          (<a href="https://skfb.ly/6Ro6H" target="_blank">skfb.ly/6Ro6H</a>) by Ivan Mudriakov —
+          <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>
+        </li>
+        <li>HDRI небо — Poly Haven (CC0)</li>
+      </ul>
+      <button class="btn" id="close-credits" style="width:100%;">Закрыть</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+
+    // Сцена и рендер
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9cb2c9);
+    scene.fog = new THREE.Fog(0x9cb2c9, 35, 110);
+
+    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+    camera.position.set(8, 3.8, 9);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    document.body.appendChild(renderer.domElement);
+
+    // Управление камерой
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.minDistance = 2.5;
+    controls.maxDistance = 35;
+    controls.target.set(0, 1, 0);
+
+    // Свет (резервный + солнце с тенями)
+    scene.add(new THREE.HemisphereLight(0xdce8f7, 0x3b4048, 0.9));
+
+    const sun = new THREE.DirectionalLight(0xfff6e5, 2.0);
+    sun.position.set(16, 24, 14);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 80;
+    const d = 28;
+    sun.shadow.camera.left = -d;
+    sun.shadow.camera.right = d;
+    sun.shadow.camera.top = d;
+    sun.shadow.camera.bottom = -d;
+    scene.add(sun);
+
+    // Земля (асфальт)
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(140, 140),
+      new THREE.MeshStandardMaterial({ color: 0x383c42, roughness: 0.92, metalness: 0.05 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Менеджер загрузки
+    const manager = new THREE.LoadingManager();
+    const progressBar = document.getElementById('progress-bar');
+    const loaderEl = document.getElementById('loader');
+    const loaderText = document.getElementById('loader-text');
+
+    manager.onProgress = (_url, loaded, total) => {
+      const pct = Math.round((loaded / total) * 100);
+      progressBar.style.width = pct + '%';
+      loaderText.textContent = `Загрузка: ${loaded} / ${total}`;
+    };
+    manager.onLoad = () => {
+      setTimeout(() => loaderEl.classList.add('hidden'), 250);
+    };
+
+    // Загрузка HDRI-неба
+    const rgbeLoader = new RGBELoader(manager);
+    rgbeLoader.load(
+      'sky.hdr',
+      (texture) => {
+        texture.mapping = THREE.EquirectangularReflectionMapping;
+        scene.background = texture;
+        scene.environment = texture;
+      },
+      undefined,
+      () => console.warn('sky.hdr не найден — используется стандартный свет')
+    );
+
+    // Функция нормализации и посадки модели на землю
+    const gltfLoader = new GLTFLoader(manager);
+    function loadModel(path, { targetSize = 4.5, pos = [0, 0, 0], rotY = 0, name = '' } = {}) {
+      return new Promise((resolve) => {
+        gltfLoader.load(
+          path,
+          (gltf) => {
+            const root = gltf.scene;
+            root.name = name || path;
+
+            // Включаем тени
+            root.traverse((obj) => {
+              if (obj.isMesh) {
+                obj.castShadow = true;
+                obj.receiveShadow = true;
+              }
+            });
+
+            // Подгоняем размер по наибольшей горизонтальной стороне
+            const box = new THREE.Box3().setFromObject(root);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const maxDim = Math.max(size.x, size.y, size.z) || 1;
+            const scale = targetSize / maxDim;
+            root.scale.setScalar(scale);
+
+            // Пересчитываем bounding box и ставим ровно на Y = 0
+            const scaledBox = new THREE.Box3().setFromObject(root);
+            const center = new THREE.Vector3();
+            scaledBox.getCenter(center);
+            root.position.set(
+              pos[0] - center.x,
+              pos[1] - scaledBox.min.y,
+              pos[2] - center.z
+            );
+            root.rotation.y = rotY;
+
+            scene.add(root);
+            resolve(root);
+          },
+          undefined,
+          (err) => {
+            console.warn('Не удалось загрузить:', path, err);
+            resolve(null);
+          }
+        );
+      });
+    }
+
+    // Расстановка двора
+    loadModel('panelka.glb', { targetSize: 24, pos: [0, 0, -14], rotY: 0, name: 'panelka' });
+    loadModel('garage.glb',  { targetSize: 7,  pos: [-11, 0, -2], rotY: Math.PI / 2, name: 'garage' });
+
+    const carPositions = [
+      new THREE.Vector3(-4.5, 0, 2.5),
+      new THREE.Vector3(0, 0, 2.5),
+      new THREE.Vector3(4.5, 0, 2.5),
+    ];
+
+    loadModel('tachka.glb', { targetSize: 4.6, pos: carPositions[0].toArray(), rotY: 0.35, name: 'passat' });
+    loadModel('lada.glb',   { targetSize: 4.4, pos: carPositions[1].toArray(), rotY: 0,    name: 'lada' });
+    loadModel('bmw.glb',    { targetSize: 4.4, pos: carPositions[2].toArray(), rotY: -0.35, name: 'bmw' });
+
+    // Переключение фокуса камеры между машинами
+    const targetGoal = new THREE.Vector3(carPositions[0].x, 1, carPositions[0].z);
+    const buttons = document.querySelectorAll('[data-car]');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const idx = Number(btn.dataset.car);
+        const p = carPositions[idx];
+        targetGoal.set(p.x, 1, p.z);
+      });
+    });
+
+    // Модалка «Авторы»
+    const modal = document.getElementById('credits-modal');
+    document.getElementById('open-credits').onclick = () => modal.classList.add('open');
+    document.getElementById('close-credits').onclick = () => modal.classList.remove('open');
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('open');
+    });
+
+    // Ресайз
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    // Цикл рендера
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.target.lerp(targetGoal, 0.08);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
